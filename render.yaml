@@ -1,0 +1,48 @@
+# Render Blueprint: Render reads this file when you create the service from it
+# (Dashboard → New → Blueprint). Secrets marked sync: false are typed in on Render, never committed.
+services:
+  - type: web
+    name: eazylearn-ai
+    runtime: node
+    plan: free
+    # region: oregon        # optional: oregon, ohio, virginia, frankfurt, singapore
+    buildCommand: npm run setup && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # 512 MB instance: let Node clean up memory before the instance hits its limit.
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=384
+      # Render puts Cloudflare in front of every service; this header holds the visitor's real IP.
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      # Your Render address, e.g. https://eazylearn-ai.onrender.com (fill in after the first deploy).
+      - key: CLIENT_URL
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_FALLBACK_MODELS
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      # Render's free plan blocks SMTP, so emails (password reset, "Reach out to us") go through Brevo's HTTPS API.
+      - key: BREVO_API_KEY
+        sync: false
+      # Email of your EazyLearn account, to open the AI usage page (/admin/usage).
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: CONTACT_TO
+        value: dixieonkit@gmail.com

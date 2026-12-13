@@ -1,0 +1,1090 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ==================================================================
+   THEME COLOURS — customise the whole app from here.
+   Every component reads these variables, so changing a value below
+   updates buttons, cards, the navbar, charts and the login artwork.
+   ------------------------------------------------------------------
+   --bg            page background
+   --surface(-2/3) cards and nested panels (lightest → darkest step)
+   --ink / --muted / --subtle   main, secondary and faint text
+   --primary       buttons, active states, highlights
+   --on-primary    text/icons drawn on top of --primary
+   --accent        secondary highlight (citations, chart accents)
+   --dock*         the navigation bar
+   --walker-*      the walking figures on the login page (line + fill)
+   ================================================================== */
+
+/* ---------------------------------------------------------- LIGHT THEME */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fbf5e9;
+  --bg-deep: #f3e8d2;
+  --surface: #fffdf8;
+  --surface-2: #f6eedd;
+  --surface-3: #efe3cb;
+  --line: rgba(66, 48, 18, 0.1);
+  --line-strong: rgba(66, 48, 18, 0.18);
+  --ink: #1f2547;
+  --muted: #64637a;
+  --subtle: #9a96a6;
+  --primary: #24318a;
+  --primary-hover: #1b2670;
+  --on-primary: #fff8e7;
+  --accent: #b7801a;
+  --accent-soft: rgba(196, 138, 23, 0.13);
+  --primary-soft: rgba(36, 49, 138, 0.08);
+  --danger: #d23c3c;
+  --success: #16a34a;
+  --warning: #c26a06;
+
+  --float: rgba(255, 253, 247, 0.9);
+  --float-border: rgba(255, 255, 255, 0.9);
+
+  --glass-bg: rgba(255, 255, 255, 0.26);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-highlight: rgba(255, 255, 255, 0.85);
+  --glass-input: rgba(255, 255, 255, 0.5);
+
+  --dock: #1e2a6e;
+  --dock-ink: #efe2c2;
+  --dock-active: #fbf5e9;
+  --dock-active-ink: #1e2a6e;
+
+  --art-line: rgba(31, 37, 71, 0.34);
+  --art-accent: rgba(183, 128, 26, 0.75);
+  --walker-line: var(--primary);
+  --walker-fill: var(--bg);
+
+  --shadow-sm: 0 1px 2px rgba(60, 40, 10, 0.05), 0 1px 6px rgba(60, 40, 10, 0.04);
+  --shadow-md: 0 6px 18px -6px rgba(60, 40, 10, 0.12), 0 2px 4px rgba(60, 40, 10, 0.04);
+  --shadow-lg: 0 24px 60px -24px rgba(40, 30, 80, 0.3);
+}
+
+/* ----------------------------------------------------------- DARK THEME */
+[data-theme='dark'] {
+  color-scheme: dark;
+  /* Near-black with a faint blue undertone. */
+  --bg: #07070f;
+  --bg-deep: #040409;
+  --surface: #0f0f1b;
+  --surface-2: #161626;
+  --surface-3: #1f1f33;
+  --line: rgba(205, 205, 255, 0.08);
+  --line-strong: rgba(205, 205, 255, 0.15);
+  --ink: #f3efe4;
+  --muted: #a7a7be;
+  --subtle: #707089;
+  --primary: #ecd9a4;
+  --primary-hover: #f4e6bf;
+  --on-primary: #0b0b14;
+  --accent: #b9a5f5;
+  --accent-soft: rgba(185, 165, 245, 0.14);
+
+  /* Matte colours used sparingly on a few elements in dark mode (stat cards, rings). */
+  --tone-mustard: #e8c46f;
+  --tone-lavender: #b9a5f5;
+  --tone-lime: #cfe39a;
+  --tone-coral: #ee9f82;
+  --tone-ink: #15131d;
+  --ring-flashcards: var(--tone-lavender);
+  --primary-soft: rgba(236, 217, 164, 0.11);
+  --danger: #f26b6b;
+  --success: #3ccf91;
+  --warning: #f2c05c;
+
+  --float: rgba(15, 15, 27, 0.92);
+  --float-border: rgba(205, 205, 255, 0.12);
+
+  --glass-bg: rgba(255, 255, 255, 0.045);
+  --glass-border: rgba(220, 224, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.12);
+  --glass-input: rgba(7, 7, 15, 0.4);
+
+  --dock: #ecd9a4;
+  --dock-ink: #0b0b14;
+  --dock-active: #0b0b14;
+  --dock-active-ink: #ecd9a4;
+
+  --art-line: rgba(236, 217, 164, 0.26);
+  --art-accent: rgba(185, 165, 245, 0.55);
+  --walker-line: var(--primary);
+  --walker-fill: var(--bg);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 22px -8px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 30px 70px -24px rgba(0, 0, 0, 0.75);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-deep: var(--bg-deep);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-float: var(--float);
+
+  /* FONTS — body text and headings/logo */
+  --font-sans: 'Nunito Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Quicksand', 'Nunito Sans', ui-rounded, system-ui, sans-serif;
+}
+
+/* ------------------------------------------------------------------ base */
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  html,
+  body {
+    overflow-x: clip;
+  }
+  body {
+    @apply bg-bg font-sans text-ink;
+    min-height: 100dvh;
+    transition: background-color 0.35s ease, color 0.35s ease;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display;
+    letter-spacing: -0.01em;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 30%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  /* Grid children may shrink below their content, so long titles truncate instead of widening the page. */
+  .grid > * {
+    min-width: 0;
+  }
+  select option {
+    background: var(--surface);
+    color: var(--ink);
+  }
+}
+
+.app-bg {
+  background:
+    radial-gradient(1100px 520px at 8% -12%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
+    radial-gradient(900px 520px at 100% -10%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 60%),
+    var(--bg);
+}
+
+/* ------------------------------------------------------------------ components */
+@layer components {
+  .card {
+    @apply relative rounded-2xl border border-line bg-surface;
+    box-shadow: var(--shadow-sm);
+  }
+  .card-hover {
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+  .card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--line-strong);
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap select-none;
+    transition: background-color 0.2s, color 0.2s, transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .btn:disabled {
+    opacity: 0.55;
+  }
+  .btn-primary {
+    @apply bg-primary text-on-primary;
+    box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--primary) 80%, transparent);
+  }
+  .btn-primary:hover:not(:disabled) {
+    @apply bg-primary-hover;
+  }
+  .btn-soft {
+    @apply border border-line bg-surface-2 text-ink;
+  }
+  .btn-soft:hover:not(:disabled) {
+    @apply bg-surface-3;
+  }
+  .btn-ghost {
+    @apply text-muted;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    @apply bg-surface-2 text-ink;
+  }
+  .btn-danger {
+    @apply bg-danger text-white;
+  }
+  .btn-danger:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  .btn-sm {
+    @apply rounded-lg px-3 py-1.5 text-xs;
+  }
+  .btn-lg {
+    @apply px-6 py-3 text-base;
+  }
+  .icon-btn {
+    @apply inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted;
+    transition: background-color 0.2s, color 0.2s, transform 0.15s;
+  }
+  .icon-btn:hover:not(:disabled) {
+    @apply bg-surface-2 text-ink;
+  }
+  .icon-btn:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-subtle;
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+  }
+  /* Native dropdowns: custom chevron with breathing room from the border */
+  select.input {
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    padding-right: 2.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364637a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 16px;
+  }
+  [data-theme='dark'] select.input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a4a7cc' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-semibold tracking-wide text-muted;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold;
+  }
+  .chip-soft {
+    @apply bg-surface-2 text-muted;
+  }
+  .chip-primary {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+  .chip-accent {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .section-title {
+    @apply font-display text-lg font-bold text-ink;
+  }
+  .eyebrow {
+    @apply text-[11px] font-bold tracking-[0.12em] text-subtle uppercase;
+  }
+
+  .float-panel {
+    @apply rounded-2xl border;
+    background: var(--float);
+    border-color: var(--float-border);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+/* ------------------------------------------------------------------ Apple-style glass */
+.glass {
+  position: relative;
+  background: var(--glass-bg);
+  backdrop-filter: blur(9px) saturate(170%);
+  -webkit-backdrop-filter: blur(9px) saturate(170%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 30px 80px -30px rgba(0, 0, 30, 0.35);
+}
+.glass-input {
+  background: var(--glass-input) !important;
+  border-color: var(--glass-border) !important;
+}
+.glass-input:focus {
+  border-color: var(--primary) !important;
+}
+
+/* Login line-art */
+.art {
+  fill: none;
+  stroke: var(--art-line);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.art * {
+  vector-effect: non-scaling-stroke;
+}
+.art .accent {
+  stroke: var(--art-accent);
+}
+.art .dash {
+  stroke-dasharray: 6 8;
+}
+
+/* ------------------------------------------------------------------ logo */
+.logo-word {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.logo-ai {
+  color: var(--accent);
+}
+[data-theme='dark'] .logo-ai {
+  color: var(--primary);
+}
+
+/* ------------------------------------------------------------------ navigation dock
+   Mobile: anchored to the bottom edge. ≥768px: hangs from the top edge, centred. */
+.dock-wrap {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  z-index: 40;
+  filter: drop-shadow(0 -6px 20px rgba(0, 0, 30, 0.2));
+}
+.dock {
+  --r: 24px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  background: var(--dock);
+  border-radius: var(--r) var(--r) 0 0;
+}
+.dock::before,
+.dock::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: var(--r);
+  height: var(--r);
+  pointer-events: none;
+}
+.dock::before {
+  left: calc(-1 * var(--r) + 0.5px);
+  background: radial-gradient(circle at 0 0, transparent calc(var(--r) - 0.5px), var(--dock) var(--r));
+}
+.dock::after {
+  right: calc(-1 * var(--r) + 0.5px);
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--r) - 0.5px), var(--dock) var(--r));
+}
+.dock-indicator {
+  position: absolute;
+  top: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  left: 0;
+  border-radius: 14px;
+  background: var(--dock-active);
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.3, 0.5, 1),
+    width 0.45s cubic-bezier(0.34, 1.3, 0.5, 1);
+}
+.dock-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 54px;
+  height: 50px;
+  padding: 0 10px;
+  border-radius: 14px;
+  color: var(--dock-ink);
+  font-weight: 700;
+  font-size: 11px;
+  transition: color 0.3s ease, opacity 0.2s;
+}
+.dock-item:not(.active):hover {
+  opacity: 0.75;
+}
+.dock-item.active {
+  color: var(--dock-active-ink);
+}
+.dock-label {
+  display: none;
+}
+@media (min-width: 480px) and (max-width: 767px) {
+  .dock-item {
+    min-width: 72px;
+  }
+  .dock-label {
+    display: block;
+  }
+}
+@media (min-width: 768px) {
+  .dock-wrap {
+    top: 0;
+    bottom: auto;
+    filter: drop-shadow(0 8px 20px rgba(0, 0, 30, 0.2));
+  }
+  .dock {
+    padding: 8px 12px;
+    border-radius: 0 0 var(--r) var(--r);
+  }
+  .dock::before,
+  .dock::after {
+    top: 0;
+    bottom: auto;
+  }
+  .dock::before {
+    background: radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), var(--dock) var(--r));
+  }
+  .dock::after {
+    background: radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), var(--dock) var(--r));
+  }
+  .dock-indicator {
+    bottom: 8px;
+  }
+  .dock-item {
+    flex-direction: row;
+    gap: 8px;
+    height: 44px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+}
+@media (min-width: 1100px) {
+  .dock-label {
+    display: block;
+  }
+}
+
+/* Vertical offset for sticky elements so they clear the top dock on desktop */
+:root {
+  --sticky-top: 12px;
+}
+@media (min-width: 768px) {
+  :root {
+    --sticky-top: 76px;
+  }
+}
+
+/* ------------------------------------------------------------------ flashcard flip */
+.flip-scene {
+  perspective: 1600px;
+}
+.flip-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+.flip-card.flipped {
+  transform: rotateY(180deg);
+}
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 20px;
+}
+.flip-back {
+  transform: rotateY(180deg);
+}
+
+/* ------------------------------------------------------------------ folder colour coding */
+.doc-tint {
+  border-color: color-mix(in srgb, var(--doc-color) 55%, transparent) !important;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--doc-color) 20%, transparent),
+    var(--shadow-sm);
+}
+.doc-tint.card-hover:hover {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--doc-color) 40%, transparent),
+    var(--shadow-md);
+}
+
+/* ------------------------------------------------------------------ markdown */
+.prose-el {
+  @apply text-[15px] leading-relaxed text-ink;
+  overflow-wrap: anywhere;
+}
+.prose-el > * + * {
+  margin-top: 0.75em;
+}
+.prose-el h1,
+.prose-el h2,
+.prose-el h3,
+.prose-el h4 {
+  @apply font-display font-bold text-ink;
+  margin-top: 1.2em;
+}
+.prose-el h1 {
+  @apply text-2xl;
+}
+.prose-el h2 {
+  @apply text-xl;
+}
+.prose-el h3 {
+  @apply text-lg;
+}
+.prose-el > :first-child {
+  margin-top: 0;
+}
+.prose-el ul {
+  list-style: disc;
+  padding-left: 1.3em;
+}
+.prose-el ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.prose-el li + li {
+  margin-top: 0.3em;
+}
+.prose-el li::marker {
+  color: var(--accent);
+}
+.prose-el strong {
+  @apply font-extrabold;
+}
+.prose-el a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose-el code {
+  @apply rounded-md bg-surface-2 px-1.5 py-0.5 text-[0.88em];
+}
+.prose-el pre {
+  @apply overflow-x-auto rounded-xl bg-surface-2 p-4 text-sm;
+}
+.prose-el pre code {
+  background: transparent;
+  padding: 0;
+}
+.prose-el blockquote {
+  @apply border-l-4 pl-4 text-muted italic;
+  border-color: var(--accent);
+}
+.prose-el table {
+  @apply w-full overflow-hidden rounded-xl text-sm;
+  border-collapse: collapse;
+}
+.prose-el th,
+.prose-el td {
+  @apply border border-line px-3 py-2 text-left;
+}
+.prose-el th {
+  @apply bg-surface-2 font-bold;
+}
+.prose-el hr {
+  @apply border-line;
+}
+.prose-el .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25em 0;
+}
+.cite-chip {
+  @apply mx-0.5 inline-flex items-center rounded-full px-2 py-0.5 align-middle text-[11px] font-bold whitespace-nowrap;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Word document preview */
+.doc-paper {
+  @apply mx-auto max-w-3xl rounded-2xl bg-white p-8 text-[15px] leading-relaxed text-slate-800 sm:p-12;
+  box-shadow: var(--shadow-md);
+}
+.doc-paper h1 {
+  @apply mt-6 mb-3 text-2xl font-bold;
+}
+.doc-paper h2 {
+  @apply mt-5 mb-2 text-xl font-bold;
+}
+.doc-paper h3 {
+  @apply mt-4 mb-2 text-lg font-bold;
+}
+.doc-paper p {
+  @apply my-2;
+}
+.doc-paper ul {
+  @apply my-2 list-disc pl-6;
+}
+.doc-paper ol {
+  @apply my-2 list-decimal pl-6;
+}
+.doc-paper img {
+  @apply my-4 h-auto max-w-full rounded-xl;
+}
+.doc-paper table {
+  @apply my-4 w-full border-collapse text-sm;
+}
+.doc-paper td,
+.doc-paper th {
+  @apply border border-slate-200 px-3 py-2;
+}
+
+/* ------------------------------------------------------------------ misc animation */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-up {
+  animation: fade-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-pop-in {
+  animation: pop-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-fade-in {
+  animation: fade-in 0.25s ease both;
+}
+@keyframes typing {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  40% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+.typing-dot {
+  animation: typing 1.2s infinite ease-in-out;
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+@keyframes shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(14deg);
+  }
+  30% {
+    transform: rotate(-8deg);
+  }
+  45% {
+    transform: rotate(14deg);
+  }
+  60% {
+    transform: rotate(-4deg);
+  }
+  75% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(60px) rotate(2deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) rotate(0);
+  }
+}
+@keyframes slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-60px) rotate(-2deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) rotate(0);
+  }
+}
+.slide-in-right {
+  animation: slide-in-right 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+.slide-in-left {
+  animation: slide-in-left 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+
+/* ------------------------------------------------------------------ login walkers */
+/* Line-drawn students walking across the login page (components/auth/AuthBackground.jsx). */
+.walker {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  aspect-ratio: 120 / 216;
+  animation: walker-across var(--travel, 24s) linear var(--delay, 0s) infinite;
+  will-change: transform;
+}
+.walker svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+@keyframes walker-across {
+  from {
+    transform: translateX(-130%);
+  }
+  to {
+    transform: translateX(calc(100vw + 30%));
+  }
+}
+.walkers-ground {
+  background: color-mix(in srgb, var(--walker-line) 22%, transparent);
+}
+.walker .w-line {
+  fill: none;
+  stroke: var(--walker-line);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.walker .w-fill {
+  fill: var(--walker-fill);
+  stroke: var(--walker-line);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+.walker .w-solid {
+  fill: var(--walker-line);
+  stroke: var(--walker-line);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+.walker .w-dot {
+  fill: var(--walker-line);
+}
+.walker .w-band {
+  fill: none;
+  stroke: var(--walker-line);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+}
+.walker .w-tube-o,
+.walker .w-tube-i {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.walker .w-tube-o {
+  stroke: var(--walker-line);
+  stroke-width: 13;
+}
+.walker .w-tube-i {
+  stroke: var(--walker-fill);
+  stroke-width: 8.6;
+}
+.walker .w-tube-i.w-tube-solid {
+  stroke: var(--walker-line);
+}
+
+.walker .w-leg,
+.walker .w-arm,
+.walker .w-nod,
+.walker .w-page,
+.walker .w-wave,
+.walker .w-wobble {
+  transform-box: view-box;
+}
+/* Legs and arms swing in opposite pairs; the body rises slightly as each leg passes under it. */
+.walker .w-leg {
+  --amp: 15deg;
+  animation: walker-swing var(--step) ease-in-out infinite;
+}
+.walker .w-arm {
+  --amp: 17deg;
+  animation: walker-swing var(--step) ease-in-out infinite;
+}
+.walker .w-leg.b,
+.walker .w-arm.a {
+  animation-delay: calc(var(--step) / -2);
+}
+@keyframes walker-swing {
+  0%,
+  100% {
+    transform: rotate(var(--amp));
+  }
+  50% {
+    transform: rotate(calc(var(--amp) * -1));
+  }
+}
+.walker .w-body {
+  animation: walker-bob calc(var(--step) / 2) ease-in-out infinite;
+}
+@keyframes walker-bob {
+  0%,
+  100% {
+    transform: translateY(1.4px);
+  }
+  50% {
+    transform: translateY(-1.4px);
+  }
+}
+.walker .w-nod {
+  animation: walker-nod calc(var(--step) / 2) ease-in-out infinite;
+}
+@keyframes walker-nod {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+.walker .w-page {
+  animation: walker-page 3.4s ease-in-out infinite;
+}
+@keyframes walker-page {
+  0%,
+  55% {
+    transform: scaleX(1);
+  }
+  80%,
+  100% {
+    transform: scaleX(-1);
+  }
+}
+.walker .w-steam {
+  animation: walker-steam 2.6s ease-out infinite;
+}
+.walker .w-steam.late {
+  animation-delay: -1.3s;
+}
+@keyframes walker-steam {
+  0% {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-7px);
+    opacity: 0;
+  }
+}
+.walker .w-note {
+  animation: walker-note 2.8s ease-out infinite;
+}
+.walker .w-note.late {
+  animation-delay: -1.4s;
+}
+@keyframes walker-note {
+  0% {
+    transform: translate(0, 4px) rotate(-8deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(6px, -16px) rotate(10deg);
+    opacity: 0;
+  }
+}
+.walker .w-wobble {
+  animation: walker-wobble var(--step) ease-in-out infinite;
+}
+@keyframes walker-wobble {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+.walker .w-wave {
+  animation: walker-wave 1.7s ease-in-out infinite;
+}
+@keyframes walker-wave {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+/* Phones: the login card covers most of the screen, so the full-size figures are left out and a
+   smaller parade (.walkers-strip) walks below the card instead. */
+@media (max-width: 767px) {
+  .walkers {
+    display: none;
+  }
+}
+@media (min-width: 768px) {
+  .walkers-strip {
+    display: none;
+  }
+}
+/* Thicker lines at the small size, so the figures stay easy to see. */
+.walkers-strip .walker .w-line,
+.walkers-strip .walker .w-fill,
+.walkers-strip .walker .w-solid {
+  stroke-width: 3.6;
+}
+.walkers-strip .walker .w-band {
+  stroke-width: 5;
+}
+.walkers-strip .walker .w-tube-o {
+  stroke-width: 15;
+}
+.walkers-strip .walker .w-tube-i {
+  stroke-width: 7.8;
+}
+/* Reduced motion: the figures stand still, spread across the page. */
+@media (prefers-reduced-motion: reduce) {
+  .walker,
+  .walker * {
+    animation: none !important;
+  }
+  .walker {
+    transform: translateX(var(--rest, 0));
+  }
+}
+
+/* ------------------------------------------------------------------ dark-mode colour accents
+   Light mode is untouched: these rules only apply with data-theme='dark'. */
+[data-theme='dark'] .stat-art {
+  color: var(--tone-ink);
+  --accent: rgba(21, 19, 29, 0.55);
+}
+[data-theme='dark'] .stat-art-mustard {
+  background: var(--tone-mustard);
+}
+[data-theme='dark'] .stat-art-lavender {
+  background: var(--tone-lavender);
+}
+[data-theme='dark'] .stat-art-lime {
+  background: var(--tone-lime);
+}
+[data-theme='dark'] .stat-art .stat-arrow {
+  background: rgba(21, 19, 29, 0.12);
+  color: var(--tone-ink);
+  box-shadow: none;
+}
+[data-theme='dark'] .group:hover .stat-art .stat-arrow {
+  background: var(--tone-ink);
+  color: var(--ink);
+}
+[data-theme='dark'] .profile-banner {
+  background: linear-gradient(120deg, var(--tone-lavender), var(--tone-coral) 55%, var(--tone-mustard)) !important;
+  opacity: 0.85 !important;
+}
+[data-theme='dark'] .contact-icon {
+  background: color-mix(in srgb, var(--tone-lime) 16%, transparent);
+  color: var(--tone-lime);
+}
+[data-theme='dark'] .modal-backdrop {
+  background: rgba(4, 4, 9, 0.6);
+}
+/* Phones hide the stat illustrations, so the cards themselves carry a hint of their colour. */
+@media (max-width: 639px) {
+  [data-theme='dark'] .stat-card-mustard {
+    --tone: var(--tone-mustard);
+  }
+  [data-theme='dark'] .stat-card-lavender {
+    --tone: var(--tone-lavender);
+  }
+  [data-theme='dark'] .stat-card-lime {
+    --tone: var(--tone-lime);
+  }
+  [data-theme='dark'] .stat-card {
+    background: color-mix(in srgb, var(--tone) 9%, var(--surface));
+    border-color: color-mix(in srgb, var(--tone) 32%, transparent);
+  }
+}

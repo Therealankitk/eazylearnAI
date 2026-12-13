@@ -93,6 +93,41 @@ const reuseIdenticalUpload = async (doc) => {
   }
 };
 
+// Converts the original file to PDF with LibreOffice and stores it next to it as the document's preview.
+const createPdfPreview = async (doc, filePath) => {
+  const previewName = `${path.parse(doc.storedName).name}.preview.pdf`;
+  const converted = path.join(env.tempDir, `${crypto.randomBytes(8).toString('hex')}.preview.pdf`);
+  await fs.mkdir(env.tempDir, { recursive: true });
+  try {
+    await convertToPdf(filePath, converted);
+    const previewKey = keyFor(doc.userId, previewName);
+    await putFile(previewKey, converted, 'application/pdf');
+    await seedLocalCopy(previewKey, converted);
+  } finally {
+    await fs.unlink(converted).catch(() => {});
+  }
+  await Document.updateOne({ _id: doc._id }, { previewName });
+  return previewName;
+};
+
+// .docx/.pptx can be read without LibreOffice, so their PDF preview is optional: without it the
+// Content tab falls back to the app's own page/slide view.
+const OPTIONAL_PREVIEW_TYPES = new Set(['docx', 'pptx']);
+
+const addOptionalPreview = async (doc) => {
+  if (!OPTIONAL_PREVIEW_TYPES.has(doc.fileType) || doc.previewName || !(await findSoffice())) return;
+  let copy;
+  try {
+    await setStage(doc._id, 'extracting');
+    copy = await acquireLocalCopy(keyFor(doc.userId, doc.storedName));
+    doc.previewName = await createPdfPreview(doc, copy.path);
+  } catch (err) {
+    console.warn(`[process] could not create a PDF preview for ${doc._id}:`, err.message);
+  } finally {
+    copy?.release();
+  }
+};
+
 // `localPath(name)` returns a local copy of one of the document's files (downloaded from R2 if needed).
 const extract = async (doc, localPath) => {
   const filePath = await localPath(doc.storedName);
@@ -107,20 +142,7 @@ const extract = async (doc, localPath) => {
       return extractTxt(filePath);
     case 'doc':
     case 'ppt': {
-      const previewName = doc.previewName || `${path.parse(doc.storedName).name}.preview.pdf`;
-      if (!doc.previewName) {
-        const converted = path.join(env.tempDir, `${crypto.randomBytes(8).toString('hex')}.preview.pdf`);
-        await fs.mkdir(env.tempDir, { recursive: true });
-        try {
-          await convertToPdf(filePath, converted);
-          const previewKey = keyFor(doc.userId, previewName);
-          await putFile(previewKey, converted, 'application/pdf');
-          await seedLocalCopy(previewKey, converted);
-        } finally {
-          await fs.unlink(converted).catch(() => {});
-        }
-        await Document.updateOne({ _id: doc._id }, { previewName });
-      }
+      const previewName = doc.previewName || (await createPdfPreview(doc, filePath));
       const result = await extractPdf(await localPath(previewName));
       return { ...result, pageLabel: doc.fileType === 'ppt' ? 'Slide' : 'Page' };
     }
@@ -132,6 +154,7 @@ const extract = async (doc, localPath) => {
 const processDocument = async (id) => {
   const doc = await Document.findById(id);
   if (!doc || doc.status !== 'processing') return;
+  await addOptionalPreview(doc);
   if (await reuseIdenticalUpload(doc)) return;
   const warnings = [];
   const copies = [];
@@ -153,8 +176,10 @@ const processDocument = async (id) => {
     if (isAIConfigured() && env.enableVision) {
       await setStage(id, 'analyzing visuals');
       try {
-        if (extraction.visionPdfPath || doc.previewName) {
-          const pdfPath = extraction.visionPdfPath || (await localPath(doc.previewName));
+        // PDFs and legacy .doc/.ppt (read from their converted PDF) set visionPdfPath; .docx/.pptx
+        // keep describing their embedded images even when they also have a PDF preview.
+        if (extraction.visionPdfPath) {
+          const pdfPath = extraction.visionPdfPath;
           // Scanned PDFs have little or no embedded text — OCR them with Gemini.
           const needOcr = textChars < Math.max(200, pageCount * 80);
           const result = await analyzePdf(pdfPath, { pageCount, needOcr });

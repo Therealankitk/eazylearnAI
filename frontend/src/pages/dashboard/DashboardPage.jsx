@@ -13,7 +13,7 @@ import FileTypeBadge from '../../components/common/FileTypeBadge';
 import Spinner from '../../components/common/Spinner';
 import { DocumentsArt, FlashcardsArt, QuizArt } from '../../components/dashboard/StatArt';
 
-// `tone` colours the illustration panel in dark mode only (see .stat-art-* in index.css).
+// `tone` colours the illustration panel in dark mode, a pale tint in light mode (see .stat-art-* in index.css).
 function StatCard({ to, art: Art, label, value, detail, delay, tone }) {
   return (
     <Link to={to} className={`stat-card stat-card-${tone} card card-hover group animate-fade-up flex flex-col p-3 sm:p-4`} style={{ animationDelay: `${delay}s` }}>

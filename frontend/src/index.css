@@ -1038,7 +1038,7 @@
 }
 
 /* ------------------------------------------------------------------ dark-mode colour accents
-   Light mode is untouched: these rules only apply with data-theme='dark'. */
+   These rules only apply with data-theme='dark' and stat cards of light mode. */
 [data-theme='dark'] .stat-art {
   color: var(--tone-ink);
   --accent: rgba(21, 19, 29, 0.55);
@@ -1086,5 +1086,40 @@
   [data-theme='dark'] .stat-card {
     background: color-mix(in srgb, var(--tone) 9%, var(--surface));
     border-color: color-mix(in srgb, var(--tone) 32%, transparent);
+  }
+}
+
+/* ------------------------------------------------------------------ light-mode stat card colours
+   The same three colours as dark mode (mustard, lavender, lime), as pale tints that suit the
+   cream light theme, with each illustration drawn in a deeper shade of its card's colour. */
+:root:not([data-theme='dark']) .stat-art-mustard {
+  background: color-mix(in srgb, #e8c46f 30%, var(--surface));
+  color: #86600f;
+  --accent: #b7801a;
+}
+:root:not([data-theme='dark']) .stat-art-lavender {
+  background: color-mix(in srgb, #b9a5f5 26%, var(--surface));
+  color: #5a45b0;
+  --accent: #7c66d6;
+}
+:root:not([data-theme='dark']) .stat-art-lime {
+  background: color-mix(in srgb, #cfe39a 40%, var(--surface));
+  color: #4e6a17;
+  --accent: #6f8f26;
+}
+/* Phones hide the illustrations, so the cards carry a faint tint of their colour instead. */
+@media (max-width: 639px) {
+  :root:not([data-theme='dark']) .stat-card-mustard {
+    --tone: #e8c46f;
+  }
+  :root:not([data-theme='dark']) .stat-card-lavender {
+    --tone: #b9a5f5;
+  }
+  :root:not([data-theme='dark']) .stat-card-lime {
+    --tone: #cfe39a;
+  }
+  :root:not([data-theme='dark']) .stat-card {
+    background: color-mix(in srgb, var(--tone) 16%, var(--surface));
+    border-color: color-mix(in srgb, var(--tone) 45%, transparent);
   }
 }

@@ -12,7 +12,7 @@ import { useAiUsage } from '../../context/AiUsageContext';
 import AiCreditsNotice from '../ai/AiCreditsNotice';
 
 const extOf = (name) => (name.match(/\.[^.]+$/)?.[0] || '').toLowerCase();
-const typeOf = (name) => ({ '.md': 'txt' })[extOf(name)] || extOf(name).slice(1);
+const typeOf = (name) => ({ '.md': 'txt', '.jpg': 'image', '.jpeg': 'image', '.png': 'image', '.webp': 'image' })[extOf(name)] || extOf(name).slice(1);
 
 export default function UploadModal({ open, onClose, folders = [], defaultFolderId = '', onUploaded }) {
   const ai = useAiUsage();
@@ -41,7 +41,7 @@ export default function UploadModal({ open, onClose, folders = [], defaultFolder
     if (!f) return;
     setError('');
     if (!ACCEPTED_EXTENSIONS.includes(extOf(f.name))) {
-      setError('Unsupported file. Upload a PDF, Word (.docx) or PowerPoint (.pptx) file.');
+      setError('Unsupported file. Upload a PDF, Word (.docx), PowerPoint (.pptx) or text file, or a photo (JPG, PNG, WEBP).');
       return;
     }
     if (f.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
@@ -89,7 +89,7 @@ export default function UploadModal({ open, onClose, folders = [], defaultFolder
       onClose={() => !busy && onClose()}
       dismissible={!busy}
       title="Upload a document"
-      subtitle="PDF, Word or PowerPoint — text, images and diagrams are all understood."
+      subtitle="PDF, Word, PowerPoint or a photo of your notes — text, images and diagrams are all understood."
       icon={<FileUp size={22} />}
       footer={
         <>
@@ -128,7 +128,7 @@ export default function UploadModal({ open, onClose, folders = [], defaultFolder
             <p className="mt-1 text-sm text-muted">
               or <span className="font-bold text-primary">browse</span> from your device
             </p>
-            <p className="mt-3 text-xs font-semibold text-subtle">PDF · DOCX · PPTX · TXT — up to {MAX_FILE_SIZE_MB} MB</p>
+            <p className="mt-3 text-xs font-semibold text-subtle">PDF · DOCX · PPTX · TXT · JPG · PNG — up to {MAX_FILE_SIZE_MB} MB</p>
             <input
               ref={inputRef}
               type="file"

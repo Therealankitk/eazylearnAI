@@ -5,7 +5,7 @@ import Spinner from '../common/Spinner';
 import documentService from '../../services/documentService';
 import { MAX_FILE_SIZE_MB } from '../../utils/constants';
 
-const ACCEPT = { pdf: '.pdf', docx: '.docx', pptx: '.pptx', doc: '.doc', ppt: '.ppt', txt: '.txt,.md' };
+const ACCEPT = { pdf: '.pdf', docx: '.docx', pptx: '.pptx', doc: '.doc', ppt: '.ppt', txt: '.txt,.md', image: '.jpg,.jpeg,.png,.webp' };
 
 /**
  * Shown when a document's original file is no longer in storage (removed to free

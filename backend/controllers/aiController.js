@@ -71,6 +71,9 @@ export const generateQuiz = async (req, res, next) => {
     if (ids.length > env.maxDocumentsPerQuiz) throw new AppError(`Select up to ${env.maxDocumentsPerQuiz} documents`, 400);
 
     const numQuestions = clampInt(req.body.numQuestions, 1, env.maxQuizQuestions, 5);
+    // Chosen levels (any of easy/medium/hard); "mix" or nothing keeps the usual blend of all three.
+    const picked = Array.isArray(req.body.difficulty) ? req.body.difficulty : [];
+    const difficulties = picked.includes('mix') ? [] : ['easy', 'medium', 'hard'].filter((d) => picked.includes(d));
     const docs = [];
     for (const id of ids) docs.push(await findOwnedDocument(req.user._id, id, { ready: true }));
 
@@ -80,7 +83,7 @@ export const generateQuiz = async (req, res, next) => {
       materials.push({ title: doc.title, context: await buildCoverageContext(doc._id, { budgetChars: perDocBudget, pageLabel: doc.pageLabel }) });
     }
 
-    const questions = await ai.generateQuiz({ materials, numQuestions });
+    const questions = await ai.generateQuiz({ materials, numQuestions, difficulties });
     if (!questions.length) throw new AppError('The AI could not create quiz questions from this material. Please try again.', 502);
 
     const defaultTitle = docs.length === 1 ? `${docs[0].title} — Quiz` : `Mixed quiz: ${docs.map((d) => d.title).join(', ')}`;

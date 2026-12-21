@@ -114,6 +114,51 @@ export const analyzePdf = async (filePath, { pageCount, needOcr }) => {
   }
 };
 
+const photoSchema = {
+  type: 'object',
+  properties: {
+    text: { type: 'string', description: 'All readable text in the photo, in reading order' },
+    visuals: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          kind: { type: 'string', description: 'diagram, chart, table, figure, ...' },
+          description: { type: 'string' },
+        },
+        required: ['kind', 'description'],
+      },
+    },
+  },
+  required: ['text', 'visuals'],
+};
+
+// Reads a photo the user uploaded (notes, a textbook page, a whiteboard, a diagram): transcribes its
+// text and describes its visuals in one request. The photo goes through the Files API like PDFs do.
+export const analyzeImage = async (filePath, mimeType, { documentTitle = '' } = {}) => {
+  const file = await uploadFile(filePath, mimeType);
+  try {
+    const data = await generateJSON({
+      model: env.geminiVisionModel,
+      system: `${VISUAL_SYSTEM}
+You also transcribe text exactly: printed or handwritten, in reading order, keeping headings, lists and formulas. Do not summarise, translate or add anything.`,
+      contents: [
+        createPartFromUri(file.uri, file.mimeType),
+        `This photo is the study material "${documentTitle}". Put all of its readable text in "text" (empty if there is none). List every meaningful visual (diagram, chart, table, figure) in "visuals" with a thorough, self-contained description; return an empty list if there are none.`,
+      ],
+      schema: photoSchema,
+    });
+    return {
+      text: (data?.text || '').trim(),
+      visuals: (data?.visuals || [])
+        .filter((v) => v.description?.trim().length > 20)
+        .map((v) => ({ page: 1, kind: v.kind || 'figure', description: v.description.trim() })),
+    };
+  } finally {
+    await deleteFile(file.name);
+  }
+};
+
 // Caption images pulled out of DOCX/PPTX packages.
 export const describeImages = async (images, { pageLabel = 'Slide', documentTitle = '' } = {}) => {
   const candidates = images

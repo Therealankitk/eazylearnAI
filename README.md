@@ -10,6 +10,7 @@ Turn your study material into a personal AI tutor. Upload PDFs, Word documents a
 - **Quizzes**: multiple choice from one document or a mix of up to 5, up to 30 questions, detailed results with explanations, and retakes.
 - **Folders** with colour coding that carries through to every card, flashcard set and quiz from that folder.
 - **Images understood**: diagrams, charts and tables inside PDFs/PPTX/DOCX are described by Gemini vision and become searchable. Scanned PDFs are OCR'd.
+- **Photos**: upload a photo of notes, a textbook page or a whiteboard (JPG, PNG, WEBP). Gemini vision reads its text and diagrams; the photo opens in a zoomable viewer.
 - Dashboard with stats, study streak, weekly activity and a clickable recent-activity feed.
 - Light (cream) and dark (deep navy) themes.
 
@@ -209,7 +210,7 @@ CLIENT_IP_HEADER=cf-connecting-ip   # Render: rate limits use the visitor's real
 
 `npm run setup` installs the frontend's build tools even when `NODE_ENV=production` is already set, so hosts that set it during the build still work.
 
-> **Uploaded files** are stored in the private R2 bucket, not on the server, so no persistent disk is needed. The server only keeps short-lived copies in the OS temp folder while processing or previewing. Use a separate bucket (and API token) for production, e.g. `eazylearn-docs-prod`.
+> **Uploaded files** are stored in the private R2 bucket, not on the server, so no persistent disk is needed. The server only keeps short-lived copies in the OS temp folder while processing or previewing. The live site uses the same bucket, token and database as local development (the owner's choice), so local and live share the same data; see `DEPLOYING.md` steps 2–3.
 
 ### "Reach out to us" emails
 
@@ -242,7 +243,7 @@ If you host the frontend on a different domain from the API, set `VITE_API_URL=h
 
 ### Optional: legacy `.doc` / `.ppt`
 
-Modern `.docx`/`.pptx` work out of the box. To accept old `.doc`/`.ppt` files (and get pixel-perfect previews of converted files), install LibreOffice on the server (`brew install --cask libreoffice`, or `apt install libreoffice`). It is detected automatically.
+Modern `.docx`/`.pptx` work out of the box. To accept old `.doc`/`.ppt` files (and show Word/PowerPoint files as pixel-perfect PDFs), install LibreOffice on the server (`brew install --cask libreoffice`, or `apt install libreoffice`) and restart the server. It is detected automatically. Without it, PowerPoint files are drawn from the original file in the browser and Word files are shown as a web page.
 
 ---
 

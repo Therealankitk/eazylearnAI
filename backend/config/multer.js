@@ -23,7 +23,7 @@ const fileFilter = (req, file, cb) => {
   // multer decodes multipart filenames as latin1; restore UTF-8 names.
   file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
   if (detectFileType(file.originalname)) return cb(null, true);
-  cb(new AppError('Unsupported file type. Upload a PDF, Word (.docx), PowerPoint (.pptx) or text file.', 400));
+  cb(new AppError('Unsupported file type. Upload a PDF, Word (.docx), PowerPoint (.pptx), text file or a photo (JPG, PNG, WEBP).', 400));
 };
 
 const upload = multer({

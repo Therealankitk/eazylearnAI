@@ -11,7 +11,7 @@ import { extractTxt } from '../utils/extractors/txt.js';
 import { convertToPdf, findSoffice } from '../utils/extractors/libreoffice.js';
 import { chunkSegments, cleanText } from '../utils/textChunker.js';
 import { isAIConfigured } from '../utils/ai/gemini.js';
-import { analyzePdf, describeImages } from '../utils/ai/vision.js';
+import { analyzePdf, analyzeImage, describeImages } from '../utils/ai/vision.js';
 import { embedTexts } from '../utils/ai/embeddings.js';
 import { invalidateChunkCache } from '../utils/retrieval.js';
 import { packEmbedding } from '../utils/vectors.js';
@@ -34,7 +34,7 @@ const setStage = (id, processingStage) => Document.updateOne({ _id: id }, { proc
 export const embeddingSignature = () => `${env.embeddingModel}:${env.embeddingDimensions}`;
 
 // Legacy .doc/.ppt need their own converted preview file, so they are always processed normally.
-const REUSABLE_TYPES = new Set(['pdf', 'docx', 'pptx', 'txt']);
+const REUSABLE_TYPES = new Set(['pdf', 'docx', 'pptx', 'txt', 'image']);
 
 /**
  * If someone already uploaded the exact same file and it was processed with the
@@ -111,21 +111,52 @@ const createPdfPreview = async (doc, filePath) => {
 };
 
 // .docx/.pptx can be read without LibreOffice, so their PDF preview is optional: without it the
-// Content tab falls back to the app's own page/slide view.
+// Content tab shows the original file rendered in the browser (PowerPoint) or as a web page (Word).
 const OPTIONAL_PREVIEW_TYPES = new Set(['docx', 'pptx']);
+const previewJobs = new Map(); // document id -> conversion in progress (shared by processing and the Content tab)
+const previewFailures = new Map(); // "<document id>:<stored name>" -> time of the last failed conversion
+const PREVIEW_RETRY_MS = 10 * 60 * 1000;
+
+/**
+ * Makes sure a .docx/.pptx document has its PDF preview, converting it now if needed (also for documents
+ * uploaded before previews existed). Returns the preview's stored name, or null when LibreOffice isn't
+ * installed or the conversion failed (a failed file isn't retried for 10 minutes).
+ */
+export const ensurePdfPreview = async (doc) => {
+  if (!OPTIONAL_PREVIEW_TYPES.has(doc.fileType) || doc.fileRemoved) return null;
+  if (doc.previewName) return doc.previewName;
+  if (!(await findSoffice())) return null;
+  const id = String(doc._id);
+  const failureKey = `${id}:${doc.storedName}`;
+  if (Date.now() - (previewFailures.get(failureKey) || 0) < PREVIEW_RETRY_MS) return null;
+  if (!previewJobs.has(id)) {
+    const job = (async () => {
+      let copy;
+      try {
+        copy = await acquireLocalCopy(keyFor(doc.userId, doc.storedName));
+        const previewName = await createPdfPreview(doc, copy.path);
+        console.log(`[process] PDF preview created for ${id}`);
+        return previewName;
+      } catch (err) {
+        previewFailures.set(failureKey, Date.now());
+        console.warn(`[process] could not create a PDF preview for ${id}:`, err.message);
+        return null;
+      } finally {
+        copy?.release();
+        previewJobs.delete(id);
+      }
+    })();
+    previewJobs.set(id, job);
+  }
+  const previewName = await previewJobs.get(id);
+  if (previewName) doc.previewName = previewName;
+  return previewName;
+};
 
 const addOptionalPreview = async (doc) => {
   if (!OPTIONAL_PREVIEW_TYPES.has(doc.fileType) || doc.previewName || !(await findSoffice())) return;
-  let copy;
-  try {
-    await setStage(doc._id, 'extracting');
-    copy = await acquireLocalCopy(keyFor(doc.userId, doc.storedName));
-    doc.previewName = await createPdfPreview(doc, copy.path);
-  } catch (err) {
-    console.warn(`[process] could not create a PDF preview for ${doc._id}:`, err.message);
-  } finally {
-    copy?.release();
-  }
+  await setStage(doc._id, 'extracting');
+  await ensurePdfPreview(doc);
 };
 
 // `localPath(name)` returns a local copy of one of the document's files (downloaded from R2 if needed).
@@ -140,6 +171,9 @@ const extract = async (doc, localPath) => {
       return extractPptx(filePath);
     case 'txt':
       return extractTxt(filePath);
+    case 'image':
+      // A photo has no text layer: Gemini reads it (text + diagrams) in the visual-analysis step.
+      return { segments: [], pageCount: 1, pageLabel: 'Page', images: [], visionImage: { path: filePath, mimeType: doc.mimeType } };
     case 'doc':
     case 'ppt': {
       const previewName = doc.previewName || (await createPdfPreview(doc, filePath));
@@ -173,12 +207,21 @@ const processDocument = async (id) => {
     const textChars = segments.reduce((s, seg) => s + cleanText(seg.text).length, 0);
     let visuals = [];
 
+    if (extraction.visionImage && !(isAIConfigured() && env.enableVision)) {
+      throw new Error('Photos are read with AI image analysis, which is turned off on this server. Upload a PDF, Word or PowerPoint file instead.');
+    }
+
     if (isAIConfigured() && env.enableVision) {
       await setStage(id, 'analyzing visuals');
       try {
         // PDFs and legacy .doc/.ppt (read from their converted PDF) set visionPdfPath; .docx/.pptx
         // keep describing their embedded images even when they also have a PDF preview.
-        if (extraction.visionPdfPath) {
+        if (extraction.visionImage) {
+          // Photos: Gemini transcribes the text and describes diagrams in one request.
+          const result = await analyzeImage(extraction.visionImage.path, extraction.visionImage.mimeType, { documentTitle: doc.title });
+          visuals = result.visuals;
+          if (result.text) segments = [{ page: 1, text: result.text }];
+        } else if (extraction.visionPdfPath) {
           const pdfPath = extraction.visionPdfPath;
           // Scanned PDFs have little or no embedded text — OCR them with Gemini.
           const needOcr = textChars < Math.max(200, pageCount * 80);
@@ -193,6 +236,9 @@ const processDocument = async (id) => {
         }
       } catch (err) {
         console.warn(`[process] visual analysis failed for ${id}:`, err.message);
+        // A photo has nothing else to read, so its failure is the document's failure.
+        // The app's own errors (e.g. "AI limit reached") are shown as they are.
+        if (extraction.visionImage) throw err.statusCode ? err : new Error('This photo could not be read. Please try again, or upload a clearer photo.');
         warnings.push('Images in this document could not be analysed; only its text is used.');
       }
     } else if (!isAIConfigured()) {

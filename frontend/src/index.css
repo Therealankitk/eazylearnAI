@@ -1038,7 +1038,7 @@
 }
 
 /* ------------------------------------------------------------------ dark-mode colour accents
-   These rules only apply with data-theme='dark' and stat cards of light mode. */
+   These rules only apply with data-theme='dark' (light-mode stat card colours follow below). */
 [data-theme='dark'] .stat-art {
   color: var(--tone-ink);
   --accent: rgba(21, 19, 29, 0.55);

@@ -1,5 +1,5 @@
 export const MAX_FILE_SIZE_MB = 25;
-export const ACCEPTED_EXTENSIONS = ['.pdf', '.docx', '.pptx', '.doc', '.ppt', '.txt', '.md'];
+export const ACCEPTED_EXTENSIONS = ['.pdf', '.docx', '.pptx', '.doc', '.ppt', '.txt', '.md', '.jpg', '.jpeg', '.png', '.webp'];
 export const MAX_FLASHCARD_SETS = 5;
 export const MAX_QUIZ_QUESTIONS = 30;
 export const MAX_QUIZ_DOCUMENTS = 5;
@@ -32,6 +32,7 @@ export const FILE_TYPE_META = {
   pptx: { label: 'PPTX', color: '#E8772E' },
   ppt: { label: 'PPT', color: '#E8772E' },
   txt: { label: 'TXT', color: '#64748B' },
+  image: { label: 'IMG', color: '#0E9F8E' },
 };
 
 export const scoreTone = (score) => {

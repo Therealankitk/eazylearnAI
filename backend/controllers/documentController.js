@@ -10,8 +10,8 @@ import Quiz from '../models/quiz.js';
 import Chunk from '../models/chunk.js';
 import ChatHistory from '../models/chatHistory.js';
 import Activity from '../models/activity.js';
-import { detectFileType, verifyFileSignature, MIME_BY_TYPE, FILE_TYPES } from '../utils/fileTypes.js';
-import { enqueueDocument, removeDocumentFiles, canConvertLegacy } from '../services/documentProcessor.js';
+import { detectFileType, verifyFileSignature, mimeForFile, FILE_TYPES } from '../utils/fileTypes.js';
+import { enqueueDocument, removeDocumentFiles, canConvertLegacy, ensurePdfPreview } from '../services/documentProcessor.js';
 import {
   keyFor,
   putFile,
@@ -24,7 +24,7 @@ import {
 } from '../utils/storage.js';
 import { makeSpaceFor, markFileMissing, FILE_GONE_MESSAGE } from '../services/storageManager.js';
 import { docxToHtml } from '../utils/extractors/docx.js';
-import { readPptx, readPptxMedia } from '../utils/extractors/pptx.js';
+import { readPptxMedia } from '../utils/extractors/pptx.js';
 import { invalidateChunkCache } from '../utils/retrieval.js';
 import { logActivity } from '../utils/activity.js';
 import { AppError, notFound } from '../utils/appError.js';
@@ -135,10 +135,11 @@ export const uploadDocument = async (req, res, next) => {
 
     const contentHash = await hashFile(req.file.path);
     await makeSpaceFor(req.file.size);
+    const mimeType = mimeForFile(fileType, req.file.originalname, buffer);
 
     // Store the file in R2 first; the record is only created once the file is safe.
     const storageKey = keyFor(req.user._id, req.file.filename);
-    await putFile(storageKey, req.file.path, MIME_BY_TYPE[fileType]);
+    await putFile(storageKey, req.file.path, mimeType);
 
     let document;
     try {
@@ -149,10 +150,10 @@ export const uploadDocument = async (req, res, next) => {
         fileName: req.file.originalname,
         storedName: req.file.filename,
         fileType,
-        mimeType: MIME_BY_TYPE[fileType],
+        mimeType,
         fileSize: req.file.size,
         contentHash,
-        pageLabel: fileType === 'pptx' || fileType === 'ppt' ? 'Slide' : fileType === 'pdf' || fileType === 'doc' ? 'Page' : 'Section',
+        pageLabel: fileType === 'pptx' || fileType === 'ppt' ? 'Slide' : ['pdf', 'doc', 'image'].includes(fileType) ? 'Page' : 'Section',
         status: 'processing',
       });
     } catch (error) {
@@ -286,7 +287,7 @@ export const getDocumentFile = async (req, res, next) => {
     const storedName = usePreview ? doc.previewName : doc.storedName;
     const mime = usePreview ? 'application/pdf' : doc.mimeType;
     const name = usePreview ? doc.fileName.replace(/\.[^.]+$/, '.pdf') : doc.fileName;
-    const inline = !req.query.download && ['pdf', 'txt'].includes(usePreview ? 'pdf' : doc.fileType);
+    const inline = !req.query.download && ['pdf', 'txt', 'image'].includes(usePreview ? 'pdf' : doc.fileType);
     const range = /^bytes=/.test(req.headers.range || '') ? req.headers.range : undefined;
 
     let object;
@@ -327,6 +328,9 @@ export const getDocumentPreview = async (req, res, next) => {
 
     // No file to show: the UI asks the user to re-upload it.
     if (doc.fileRemoved) return res.json({ success: true, data: { kind: 'missing', reason: doc.fileRemovedReason || 'missing' } });
+    // Word/PowerPoint: show the original as a PDF. Documents uploaded before previews existed (or whose
+    // conversion failed) are converted now; without LibreOffice this returns null right away.
+    if (!doc.previewName && (doc.fileType === 'docx' || doc.fileType === 'pptx')) await ensurePdfPreview(doc);
     const shownName = doc.fileType === 'pdf' ? doc.storedName : doc.previewName || doc.storedName;
     if (!(await objectExists(keyFor(doc.userId, shownName)))) {
       await markFileMissing(doc._id);
@@ -341,22 +345,10 @@ export const getDocumentPreview = async (req, res, next) => {
       return res.json({ success: true, data: { kind: 'html', html: await withLocalCopy(storageKey, docxToHtml) } });
     }
     if (doc.fileType === 'pptx') {
-      const { slides } = await withLocalCopy(storageKey, (filePath) => readPptx(filePath, { withImageData: false }));
-      return res.json({
-        success: true,
-        data: {
-          kind: 'slides',
-          slides: slides.map((s) => ({
-            number: s.number,
-            paragraphs: s.paragraphs,
-            notes: s.notes,
-            images: s.images
-              .filter((i) => /^image\/(png|jpe?g|gif|webp|svg\+xml)$/.test(i.mimeType))
-              .map((i) => `${base}/media?path=${encodeURIComponent(i.mediaPath)}`),
-          })),
-        },
-      });
+      // No PDF preview (LibreOffice isn't installed on this server): the browser renders the original file.
+      return res.json({ success: true, data: { kind: 'pptx', url: `${base}/file` } });
     }
+    if (doc.fileType === 'image') return res.json({ success: true, data: { kind: 'image', url: `${base}/file` } });
     if (doc.fileType === 'txt') {
       return res.json({
         success: true,
@@ -397,8 +389,9 @@ export const replaceDocumentFile = async (req, res, next) => {
     }
 
     await makeSpaceFor(req.file.size, { protectIds: [doc._id] });
+    const mimeType = mimeForFile(fileType, req.file.originalname, buffer);
     const storageKey = keyFor(doc.userId, req.file.filename);
-    await putFile(storageKey, req.file.path, MIME_BY_TYPE[fileType]);
+    await putFile(storageKey, req.file.path, mimeType);
 
     // Clear out whatever is left of the old file (usually nothing).
     await removeDocumentFiles(doc);
@@ -406,8 +399,9 @@ export const replaceDocumentFile = async (req, res, next) => {
     doc.storedName = req.file.filename;
     doc.fileName = req.file.originalname;
     doc.fileSize = req.file.size;
+    doc.mimeType = mimeType;
     doc.contentHash = contentHash;
-    doc.previewName = null; // legacy .doc/.ppt previews are rebuilt when the document is processed
+    doc.previewName = null; // .doc/.ppt previews are rebuilt when processed; .docx/.pptx ones when next viewed
     doc.fileRemoved = false;
     doc.fileRemovedReason = null;
     doc.fileRemovedAt = null;

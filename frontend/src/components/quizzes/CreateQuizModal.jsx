@@ -6,11 +6,12 @@ import Spinner from '../common/Spinner';
 import FileTypeBadge from '../common/FileTypeBadge';
 import aiService from '../../services/aiService';
 import documentService from '../../services/documentService';
-import { MAX_QUIZ_DOCUMENTS, MAX_QUIZ_QUESTIONS } from '../../utils/constants';
+import { DIFFICULTY, MAX_QUIZ_DOCUMENTS, MAX_QUIZ_QUESTIONS } from '../../utils/constants';
 import { useAiUsage } from '../../context/AiUsageContext';
 import AiCreditsNotice from '../ai/AiCreditsNotice';
 
 const PRESETS = [5, 10, 15, 20, 30];
+const LEVELS = ['easy', 'medium', 'hard'];
 
 export default function CreateQuizModal({ open, onClose, document: fixedDoc, onCreated }) {
   const ai = useAiUsage();
@@ -21,12 +22,15 @@ export default function CreateQuizModal({ open, onClose, document: fixedDoc, onC
   const [search, setSearch] = useState('');
   const [title, setTitle] = useState('');
   const [count, setCount] = useState(10);
+  // Any of easy/medium/hard, or ['mix'] for the usual blend of all three.
+  const [difficulty, setDifficulty] = useState(['mix']);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setTitle('');
     setCount(10);
+    setDifficulty(['mix']);
     setSearch('');
     setSelected([]);
     if (pickMode) {
@@ -54,6 +58,14 @@ export default function CreateQuizModal({ open, onClose, document: fixedDoc, onC
       return [...s, id];
     });
 
+  const toggleLevel = (level) =>
+    setDifficulty((d) => {
+      if (level === 'mix') return ['mix'];
+      const levels = d.filter((x) => x !== 'mix');
+      const next = levels.includes(level) ? levels.filter((x) => x !== level) : LEVELS.filter((x) => x === level || levels.includes(x));
+      return next.length ? next : ['mix'];
+    });
+
   const documentIds = pickMode ? selected : [fixedDoc?._id];
   const valid = documentIds.length > 0 && count >= 1 && count <= MAX_QUIZ_QUESTIONS;
 
@@ -70,7 +82,7 @@ export default function CreateQuizModal({ open, onClose, document: fixedDoc, onC
     if (!valid) return;
     setBusy(true);
     try {
-      const res = await aiService.generateQuiz({ documentIds, title: title.trim() || undefined, numQuestions: count });
+      const res = await aiService.generateQuiz({ documentIds, title: title.trim() || undefined, numQuestions: count, difficulty });
       toast.success(res.message || 'Quiz ready!');
       onCreated?.(res.data);
       onClose();
@@ -159,6 +171,34 @@ export default function CreateQuizModal({ open, onClose, document: fixedDoc, onC
             Quiz title
           </label>
           <input id="quiz-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={placeholder} maxLength={150} />
+        </div>
+
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <span className="label mb-0" id="quiz-difficulty">
+              Difficulty
+            </span>
+            <span className="text-xs font-semibold text-subtle">Pick one or more, or Mix</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="quiz-difficulty">
+            {[...LEVELS, 'mix'].map((level) => {
+              const on = difficulty.includes(level);
+              const tone = DIFFICULTY[level];
+              return (
+                <button
+                  type="button"
+                  key={level}
+                  onClick={() => toggleLevel(level)}
+                  aria-pressed={on}
+                  className={`chip px-3.5 py-1.5 ${on ? (tone ? '' : 'chip-primary') : 'chip-soft'}`}
+                  style={on && tone ? { background: tone.soft, color: tone.color, boxShadow: `inset 0 0 0 1.5px ${tone.color}` } : undefined}
+                >
+                  {on && <Check size={13} strokeWidth={3} />}
+                  {tone ? tone.label : 'Mix'}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div>

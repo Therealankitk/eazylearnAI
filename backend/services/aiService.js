@@ -76,6 +76,33 @@ ${context}`,
 };
 
 // ---------------------------------------------------------------- quiz
+const DIFFICULTY_LEVELS = ['easy', 'medium', 'hard'];
+const DIFFICULTY_MEANING = {
+  easy: 'easy (recall of definitions, facts and terms stated directly in the material)',
+  medium: 'medium (understanding: explaining, comparing or interpreting ideas from the material)',
+  hard: 'hard (application and analysis: multi-step reasoning, relationships, applying a concept to a case from the material)',
+};
+
+// The "difficulty" field may only use the levels the student chose.
+const quizSchemaFor = (levels) => ({
+  ...quizSchema,
+  properties: {
+    questions: {
+      ...quizSchema.properties.questions,
+      items: {
+        ...quizSchema.properties.questions.items,
+        properties: { ...quizSchema.properties.questions.items.properties, difficulty: { type: 'string', enum: levels } },
+      },
+    },
+  },
+});
+
+const difficultyRule = (levels) => {
+  if (!levels.length) return '';
+  if (levels.length === 1) return `Every question must be ${DIFFICULTY_MEANING[levels[0]]}; set "difficulty" to "${levels[0]}" for all of them.`;
+  return `Use only these difficulty levels, spread roughly evenly: ${levels.map((l) => DIFFICULTY_MEANING[l]).join('; ')}. Set "difficulty" to match each question.`;
+};
+
 const quizSchema = {
   type: 'object',
   properties: {
@@ -107,7 +134,9 @@ const shuffle = (arr) => {
   return a;
 };
 
-export const generateQuiz = async ({ materials, numQuestions }) => {
+export const generateQuiz = async ({ materials, numQuestions, difficulties = [] }) => {
+  const levels = DIFFICULTY_LEVELS.filter((d) => difficulties.includes(d));
+  const allowed = levels.length ? levels : DIFFICULTY_LEVELS;
   const material = materials
     .map((m, i) => `=== DOCUMENT ${i + 1}: "${m.title}" ===\n${m.context}`)
     .join('\n\n');
@@ -120,13 +149,13 @@ export const generateQuiz = async ({ materials, numQuestions }) => {
     contents: `Write exactly ${numQuestions} multiple-choice questions from the study material below.
 - Each question has exactly 4 distinct options and exactly one correct option ("correctIndex", 0-3).
 - Distractors must be plausible but clearly wrong according to the material. Avoid "all/none of the above".
-- Cover the whole material; mix easy, medium and hard questions; include questions about visuals if described.
+- ${levels.length ? `Cover the whole material; include questions about visuals if described.\n- Difficulty: ${difficultyRule(levels)}` : 'Cover the whole material; mix easy, medium and hard questions; include questions about visuals if described.'}
 - "explanation" explains why the correct answer is right (and, briefly, why a tempting distractor is wrong), citing the material.
 - "source" is the location label where the answer is found (e.g. "Page 4").${multi}
 
 STUDY MATERIAL:
 ${material}`,
-    schema: quizSchema,
+    schema: levels.length ? quizSchemaFor(levels) : quizSchema,
     fallbackError: 'Failed to generate the quiz. Please try again.',
   });
 
@@ -146,7 +175,7 @@ ${material}`,
       options: shuffle(options),
       correctAnswer,
       explanation: (q.explanation || '').trim(),
-      difficulty: ['easy', 'medium', 'hard'].includes(q.difficulty) ? q.difficulty : 'medium',
+      difficulty: allowed.includes(q.difficulty) ? q.difficulty : allowed.includes('medium') ? 'medium' : allowed[0],
       source: (q.source || '').slice(0, 120),
     });
   }

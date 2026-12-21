@@ -2,7 +2,7 @@
 
 > One document that explains everything about this project: what it does, how every part works, every setting, every decision (and why), every change made while preparing it for launch, what was tested, and what is still open.
 >
-> Written 14 December 2026, at the end of the build-and-launch-preparation sessions of 12–14 December 2026.
+> Written 14 December 2026, at the end of the build-and-launch-preparation sessions of 12–14 December 2026; updated 21 December 2026 (photos, viewers, PowerPoint originals, quiz difficulty).
 > Owner: Ankit (contact address used by the app: dixieonkit@gmail.com). Original location: `~/Desktop/eazylearnAI` on the owner's Mac.
 >
 > If something in another file disagrees with this book, check the code: the code is the truth, this book is the map. The other notes in `docs/project-notes/` are snapshots written during the sessions; this book supersedes them.
@@ -21,7 +21,7 @@
 8. [Running, deploying and operating it](#8-running-deploying-and-operating-it)
 9. [External services, accounts and free-tier facts](#9-external-services-accounts-and-free-tier-facts)
 10. [Decision log (what was decided and why)](#10-decision-log-what-was-decided-and-why)
-11. [Change log of the sessions (12–14 Dec 2026)](#11-change-log-of-the-sessions-1214-dec-2026)
+11. [Change log of the sessions (12–14 Dec 2026)](#11-change-log-of-the-sessions-1214-dec-2026) (+ 21 Dec)
 12. [Testing: what was verified and how](#12-testing-what-was-verified-and-how)
 13. [Known limitations, risks and open items](#13-known-limitations-risks-and-open-items)
 14. [Working agreements with the owner](#14-working-agreements-with-the-owner)
@@ -38,12 +38,12 @@ A study web app. A student uploads their own study material and the AI helps the
 | Area | What the user can do |
 | --- | --- |
 | Accounts | Register (username + email + password), log in with email *or* username, change username/email, change password, **forgot password** (email link), log out, log out of all devices. Sessions last 7 days and renew while active. |
-| Documents | Upload PDF, DOCX, PPTX, TXT/MD (legacy .doc/.ppt only if LibreOffice is installed on the server), up to 25 MB. Organise into coloured folders, rename, move, delete, re-process a failed document, re-upload a file whose original was removed. |
-| Content tab | Preview of the original file (PDF inline; DOCX/PPTX/TXT rendered previews; slide images), open in a new tab, download. |
+| Documents | Upload PDF, DOCX, PPTX, TXT/MD, **photos (JPG, PNG, WEBP; added 21 Dec)** (legacy .doc/.ppt only if LibreOffice is installed on the server), up to 25 MB. Organise into coloured folders, rename, move, delete, re-process a failed document, re-upload a file whose original was removed. |
+| Content tab | Preview of the original file: PDFs in the browser's viewer on desktop and in the app's own pdf.js viewer on phones/tablets; DOCX/PPTX as a PDF converted by LibreOffice (when installed), otherwise PPTX drawn from the original file in the browser and DOCX as a web page; photos in a zoomable viewer with full screen; TXT as text. Open in a new tab, download. |
 | Chat | Ask questions about one document. Answers come only from the document, cite pages (`[Page N]`), and say "not covered in your material" instead of guessing. History kept per document. |
 | AI Actions | Generate a structured summary (saved, can regenerate) and "Explain a concept" from the document. |
 | Flashcards | Generate sets of 5/10/15/20 cards (easy/medium/hard), up to 5 sets per document; study mode with review and starring. |
-| Quizzes | Multiple-choice quizzes from 1–5 documents, 1–30 questions; answers hidden until submit; results and retake. |
+| Quizzes | Multiple-choice quizzes from 1–5 documents, 1–30 questions, difficulty Easy / Medium / Hard (one or more) or Mix; answers hidden until submit; results and retake. |
 | Dashboard | Stats, streak, activity, flashcard progress ring. |
 | Profile | Account info, theme (light/dark), "Reach out to us" contact form, Terms & Conditions, AI credits notice, admin link to the AI usage page. |
 | Admin | `/admin/usage`: the app's daily AI usage, models vs limits, top users, refusals, history. Only for emails in `ADMIN_EMAILS`. |
@@ -70,7 +70,7 @@ One server process does everything (API, static frontend, background document pr
 
 **Stack and versions (as of Dec 2026)**
 
-- **Frontend:** React 19, Vite 7, Tailwind CSS 4 (`@tailwindcss/vite`), React Router 7, axios, react-markdown + remark-gfm + remark-math + rehype-katex (KaTeX), DOMPurify, lucide-react icons, react-hot-toast. ESLint 9.
+- **Frontend:** React 19, Vite 7, Tailwind CSS 4 (`@tailwindcss/vite`), React Router 7, axios, react-markdown + remark-gfm + remark-math + rehype-katex (KaTeX), DOMPurify, lucide-react icons, react-hot-toast, **pdfjs-dist 6** (phone/tablet PDF viewer), **pptx-preview 1** (draws .pptx files in the browser; ISC licence, free for commercial use, closed source). Both are loaded only when a viewer needs them. ESLint 9.
 - **Backend:** Node 22 (`engines.node = 22.x`; Mongoose 9 needs ≥ 20.19), Express 5 (ES modules), Mongoose 9, `@google/genai`, `@aws-sdk/client-s3` (for R2), multer 2, pdf-parse 2, mammoth (DOCX), jszip (PPTX), bcryptjs, helmet, cors, cookie-parser, express-rate-limit 8, express-validator 7, nodemailer, dotenv. Dev: nodemon.
 - **Root:** `concurrently` for `npm run dev`.
 
@@ -180,9 +180,10 @@ eazylearnAI/
 - On server start, documents still in `processing` are resumed (`resumePendingDocuments`).
 
 **Pipeline**
+0. **PDF preview for .docx/.pptx** (when LibreOffice is installed): converted before extraction by `ensurePdfPreview` (see step 2 and §4.10).
 1. **Identical-upload reuse:** if another *ready* document has the same `contentHash`, same file type, is embedded, and its `embeddingModel` equals the current `"model:dimensions"` signature, its chunks (with vectors), page info, counts, warnings, extracted text and summary are copied. **Zero Gemini calls, zero credits.** (Not used for .doc/.ppt.) Example: classmates uploading the same lecture slides.
-2. **Extraction:** PDF page by page; PPTX slide by slide incl. speaker notes; DOCX/TXT by section. Legacy .doc/.ppt are converted to PDF with LibreOffice (`soffice`) when it is installed (optional; on Render it isn't, so those uploads are refused while .docx/.pptx work). The legacy preview PDF is also uploaded to R2. New .docx/.pptx uploads also get a best-effort PDF preview via LibreOffice (stored the same way as `previewName`, shown in the Content tab's PDF viewer); if LibreOffice is missing or the conversion fails, processing continues and the Content tab falls back to the app's own slide/HTML view.
-3. **Vision (if `ENABLE_VISION`):** PDFs go to Gemini, which describes diagrams/charts/tables and OCRs scanned pages (up to 300 pages). Images inside PPTX/DOCX are captioned 8 per request, up to 40 images. These become searchable "visual" chunks.
+2. **Extraction:** PDF page by page; PPTX slide by slide incl. speaker notes; DOCX/TXT by section; **photos** have no text layer, so they are read entirely in the vision step (1 page, label "Page"). Legacy .doc/.ppt are converted to PDF with LibreOffice (`soffice`) when it is installed (optional; on Render it isn't, so those uploads are refused while .docx/.pptx work). The legacy preview PDF is also uploaded to R2. New .docx/.pptx uploads also get a best-effort PDF preview via LibreOffice (stored the same way as `previewName`, shown in the Content tab's PDF viewer); if LibreOffice is missing or the conversion fails, processing continues and the Content tab shows the original .pptx drawn in the browser, or the .docx as a web page (since 21 Dec; see §4.10).
+3. **Vision (if `ENABLE_VISION`):** **Photos** go to Gemini through the Files API in one request (`analyzeImage` in `utils/ai/vision.js`) that returns the transcribed text (printed or handwritten) and descriptions of diagrams; without AI/vision a photo fails with a clear message, and if Gemini can't read it the document fails with "This photo could not be read…" (the app's own errors such as AI-limit refusals are shown as they are). PDFs go to Gemini, which describes diagrams/charts/tables and OCRs scanned pages (up to 300 pages). Images inside PPTX/DOCX are captioned 8 per request, up to 40 images. These become searchable "visual" chunks.
 4. **Chunking:** ~320-word overlapping chunks that remember their page/slide.
 5. **Embeddings:** `gemini-embedding-001`, 768 dimensions, 100 chunks per request (max 8,000 characters each). Stored as **int8 vectors** (`utils/vectors.js`: BSON int8 + per-chunk scale; ~4× smaller: a chunk went from 12.2 KB to 3.1 KB; similarity error ≈ 0.002). Old float arrays still read fine; `npm run migrate:embeddings` converts them. If embedding fails, the document is still usable with keyword search.
 6. Status → `ready` (or `failed` with a reason; the user can "Try again").
@@ -281,6 +282,24 @@ Problem it solves: everyone shares one small daily quota; one heavy (or abusive)
 - **Profile page cards:** account, appearance, "Need help? → Reach out to us" (ContactModal), AI credits notice (when relevant), "AI usage (admin)" link (admins), "Terms & Conditions" (TermsModal: 12 sections, edit the `SECTIONS` array; not lawyer-reviewed), log out / log out of all devices, account information, change password.
 - **Phone testing during development:** `npm --prefix frontend run dev -- --host` then open the shown network address on the phone (same Wi-Fi). The root `npm run dev` doesn't expose the network address.
 
+### 4.10 Viewing documents (Content tab) — reworked 21 Dec
+
+`GET /api/documents/:id/preview` returns a `kind`; `frontend/src/components/documents/tabs/ContentTab.jsx` picks the viewer:
+
+| kind | When | Viewer |
+| --- | --- | --- |
+| `pdf` | PDFs; .docx/.pptx/.doc/.ppt with a converted preview | Desktop browsers that can show PDFs inline (`navigator.pdfViewerEnabled` and a mouse/trackpad): the browser's viewer in an `<iframe>` (unchanged). Phones/tablets (touch pointer) or browsers without one: `viewers/PdfViewer.jsx` (pdf.js). |
+| `pptx` | .pptx without a converted preview (no LibreOffice, or conversion failed) | `viewers/PptxViewer.jsx`: downloads the original file and draws every slide with pptx-preview (layout, colours, shapes, pictures), max 1000 px wide. |
+| `image` | photos | `viewers/ImageViewer.jsx`: fitted to the box, zoom 100–600 % (buttons or double-tap/click), pan by scrolling, full-screen view (Esc closes). |
+| `html` | .docx without a converted preview | mammoth web-page view (unchanged). |
+| `text` | .txt/.md | plain text (unchanged). |
+
+- **On-demand conversion:** for .docx/.pptx without `previewName`, the preview endpoint calls `ensurePdfPreview(doc)` (`services/documentProcessor.js`), so documents uploaded before previews existed, re-uploaded files, and files whose earlier conversion failed get their PDF the first time someone opens them (the loader says "Preparing preview…"). Parallel requests and processing share one conversion per document (`previewJobs`); a failed conversion isn't retried for 10 minutes (`previewFailures`, keyed by document + stored file). Without LibreOffice it returns immediately.
+- **LibreOffice runs** (`utils/extractors/libreoffice.js`): every conversion uses its own throw-away profile (`-env:UserInstallation=…`) and conversions run one at a time; the output file is checked before use. `--version` detection timeout 30 s. LibreOffice is detected once per server start, so install it, then restart the server.
+- **pdf.js details:** worker from `pdfjs-dist/build/pdf.worker.min.mjs`; cmaps, standard fonts, ICC profiles and image decoders are served from `/pdfjs/` (a small plugin in `frontend/vite.config.js` serves them from `node_modules` in development and copies them to `dist/pdfjs/` at build). `isEvalSupported: false` and `useWasm: false` keep the existing CSP (`script-src 'self'`) untouched — JPEG 2000/JBIG2 images use pdf.js's JavaScript decoders. Pages are drawn only within ~1.5 screens of the visible area and cleared further away; canvases are capped at 6 M pixels (phones crash on bigger ones). Toolbar: "Page x / n", zoom 50–300 %, fit to width. If a PDF can't be opened, a friendly panel with Download / Open replaces the viewer (no error icon).
+- **Photos are served inline** with their real MIME type (taken from the file's first bytes, so a renamed JPEG is still `image/jpeg`); SVG/HEIC are not accepted. iPhones convert HEIC photos to JPEG when uploading through the browser.
+- The `/api/documents/:id/media` endpoint (slide pictures for the old app-drawn slide list) is no longer used by the UI; it was left in place.
+
 ---
 
 ## 5. Configuration reference (every setting)
@@ -342,8 +361,8 @@ All under `/api`, JSON, cookie auth (except register/login/forgot/reset/health).
 | Health | `GET /api/health` → 200 `{status:'ok', database, ai}` or 503 if the DB is disconnected. |
 | Auth `/api/auth` | `POST /register`, `POST /login`, `POST /forgot-password`, `POST /reset-password/check`, `POST /reset-password`, `POST /logout`, `POST /logout-all`, `GET /me` (incl. `activeSessions`), `PUT /profile`, `POST /change-password` |
 | Folders `/api/folders` | `GET /`, `POST /`, `PUT /:id`, `DELETE /:id` |
-| Documents `/api/documents` | `POST /upload` (credit check → multipart `file`, `title`, `folderId`), `GET /`, `GET /:id`, `PATCH /:id` (title/folder), `DELETE /:id`, `POST /:id/reprocess` (credit check), `GET /:id/file` (stream, Range; 410 if missing), `POST /:id/file` (re-upload), `GET /:id/preview`, `GET /:id/media` |
-| AI `/api/ai` | `GET /usage` (my credits), `POST /generate-flashcards {documentId,count}`, `POST /generate-quiz {documentIds,title,numQuestions}`, `POST /summary {documentId,regenerate}`, `POST /chat {documentId,question}`, `GET /chat/:documentId`, `DELETE /chat/:documentId`, `POST /explain {documentId,concept}` |
+| Documents `/api/documents` | `POST /upload` (credit check → multipart `file`, `title`, `folderId`), `GET /`, `GET /:id`, `PATCH /:id` (title/folder), `DELETE /:id`, `POST /:id/reprocess` (credit check), `GET /:id/file` (stream, Range; 410 if missing), `POST /:id/file` (re-upload), `GET /:id/preview` (kind `pdf`/`pptx`/`image`/`html`/`text`/`missing`; converts .docx/.pptx on demand), `GET /:id/media` (unused by the UI since 21 Dec) |
+| AI `/api/ai` | `GET /usage` (my credits), `POST /generate-flashcards {documentId,count}`, `POST /generate-quiz {documentIds,title,numQuestions,difficulty}` (`difficulty`: optional array of `easy`/`medium`/`hard`, or `["mix"]`), `POST /summary {documentId,regenerate}`, `POST /chat {documentId,question}`, `GET /chat/:documentId`, `DELETE /chat/:documentId`, `POST /explain {documentId,concept}` |
 | Flashcards `/api/flashcards` | `GET /`, `GET /document/:documentId`, `POST /cards/:cardId/review`, `PUT /cards/:cardId/star`, `GET /:id`, `POST /:id/reset`, `DELETE /:id` |
 | Quizzes `/api/quizzes` | `GET /`, `GET /document/:documentId`, `GET /:id`, `POST /:id/submit`, `GET /:id/results`, `POST /:id/retake`, `DELETE /:id` |
 | Progress | `GET /api/progress/dashboard` |
@@ -362,7 +381,7 @@ Error shape: `{success:false, error, statusCode, details?}`; validation errors 4
 | `sessions` | userId, tokenHash (unique), userAgent, ip, lastUsedAt, expiresAt (TTL). |
 | `passwordresets` | userId, tokenHash (unique), expiresAt (TTL, 30 min), createdAt. Only the newest per user exists. |
 | `folders` | per user, name (unique per user), colour. |
-| `documents` | userId, folderId, title, fileType, fileSize, storedName, previewName, status (processing/ready/failed), processingStage/Error, pageCount, pageLabel, visualCount, summary(+GeneratedAt), lastAccessed, **contentHash**, **embedded**, **embeddingModel** ("model:dims"), **fileRemoved**, **fileRemovedReason** (`storage-cleanup`|`missing`|null), **fileRemovedAt**, warnings. Indexes `{contentHash, status}`, `{fileRemoved, lastAccessed}`. |
+| `documents` | userId, folderId, title, fileType (`pdf`/`docx`/`pptx`/`doc`/`ppt`/`txt`/**`image`**), mimeType (for photos: `image/jpeg`/`image/png`/`image/webp`), fileSize, storedName, previewName, status (processing/ready/failed), processingStage/Error, pageCount, pageLabel, visualCount, summary(+GeneratedAt), lastAccessed, **contentHash**, **embedded**, **embeddingModel** ("model:dims"), **fileRemoved**, **fileRemovedReason** (`storage-cleanup`|`missing`|null), **fileRemovedAt**, warnings. Indexes `{contentHash, status}`, `{fileRemoved, lastAccessed}`. |
 | `chunks` | documentId, chunkIndex, content, page info, visual flag, **embedding** (Mixed: int8 BSON vector, `select:false`) + **embeddingScale**. |
 | `flashcards` | sets with cards (question/answer/difficulty, review state, starred) per user/document. |
 | `quizzes` | questions (answers hidden until submit), attempts/results, documentIds. |
@@ -485,6 +504,10 @@ Each entry: decision → reason → alternatives rejected.
 28. **Production reuses the existing R2 bucket (`eazylearnai-uploaded-docs`) and the existing Atlas cluster and database** (owner's choice, 14 Dec): no new bucket, cluster or database. Security comes from hardening the existing setup instead (strong autogenerated password, `readWrite`-only role, IP allowlist, Atlas two-factor). Consequence: local development and the live site share the same data, and running both servers at once can double-process an unfinished upload and makes credit counts slightly less exact. A separate test database name/bucket remains an option.
 29. **PDF preview for .docx/.pptx** (14 Dec, owner's request: show them in the PDF viewer like PDFs instead of the app-drawn slides). `documentProcessor.js` converts them with LibreOffice before extraction (`addOptionalPreview`, shared `createPdfPreview`). It is optional and never fails processing. Vision stays tied to `extraction.visionPdfPath` (PDF and legacy .doc/.ppt only), so .docx/.pptx keep captioning their embedded images exactly as before and the new preview PDF is not sent to Gemini. Only new/reprocessed uploads get a preview; a re-upload of a removed file (`POST /:id/file`) clears `previewName` but doesn't reprocess, so that document uses the old view.
 30. **Light-mode dashboard stat cards tinted** (14 Dec, owner's request: light mode looked bland next to the coloured dark-mode cards). Same three colours as dark mode, but pale and blended into the cream surface, with matching deep-shade drawings; scoped so dark mode and the rest of the light theme don't change.
+31. **Photo upload enabled rather than removed** (21 Dec, owner: "either enable photo upload or remove that option"). The upload text promised images; enabling fits a study app (photos of notes, textbook pages, whiteboards) and reuses the existing Gemini vision. JPG/PNG/WEBP only (what every browser can display); one Gemini request per photo (≈1 credit). Rejected: HEIC (most browsers can't show it; iPhones convert to JPEG on upload anyway), SVG (can carry script).
+32. **pdf.js viewer only where the browser can't show PDFs** (21 Dec, owner: the PDF viewer showed an error icon on phones). Desktop keeps the browser's own viewer (search, print, text selection); phones/tablets get the pdf.js viewer. CSP left strict (no `wasm-unsafe-eval`; pdf.js uses its JS decoders).
+33. **PowerPoint: always show the original, never the app-drawn slide list** (21 Dec, owner). Root causes of "conversion not working": (a) two LibreOffice conversions at once (the queue processes 2 documents in parallel) or the LibreOffice app being open made soffice exit without a PDF — reproduced and fixed with a private profile per run + one conversion at a time; (b) documents uploaded before the feature never got a preview — fixed with on-demand conversion; (c) LibreOffice is not installed on Render (and maybe not on the owner's Mac). For (c) the original .pptx is drawn in the browser with pptx-preview instead of the old slide list. Rejected: Microsoft's online Office viewer (needs public file links; files are private), paid conversion APIs, adding LibreOffice to Render via Docker for now (512 MB instance; possible later — see §13). Word without LibreOffice keeps its web-page view (the owner's complaint was about PowerPoint).
+34. **Quiz difficulty** (21 Dec, owner): chips Easy / Medium / Hard (any combination) or Mix (default; the previous behaviour), placed below the quiz title and above the number of questions. The prompt describes each level and the JSON schema's `difficulty` enum is narrowed to the chosen levels, so the model can only label questions with them. "All three" spreads questions evenly; "Mix" keeps the earlier easy-leaning blend.
 
 ---
 
@@ -512,6 +535,14 @@ Each entry: decision → reason → alternatives rejected.
 - Light-mode tints for the dashboard Documents/Flashcards/Quizzes cards (`frontend/src/index.css` new block after the dark-mode accents; comment in `DashboardPage.jsx`).
 - PDF preview for .docx/.pptx via LibreOffice (`backend/services/documentProcessor.js` only; see decision 29). Verified with a temporary mocked test (6 cases pass); not tested with real LibreOffice.
 
+**21 Dec — photos, viewers, PowerPoint originals, quiz difficulty** (owner's four requests)
+- Photo upload: `backend/utils/fileTypes.js` (`image` type, magic bytes, `mimeForFile`), `models/document.js` (enum), `config/multer.js` (message), `controllers/documentController.js` (MIME on upload/re-upload, inline serving, preview kind `image`), `services/documentProcessor.js` (image extraction + vision step, reuse), `utils/ai/vision.js` (`analyzeImage`); frontend `utils/constants.js`, `UploadModal.jsx`, `FileMissing.jsx`, new `components/documents/viewers/ImageViewer.jsx`.
+- Mobile PDF viewer: new `viewers/PdfViewer.jsx`, `ContentTab.jsx`, `frontend/vite.config.js` (pdf.js assets), `pdfjs-dist` dependency.
+- PowerPoint originals: `utils/extractors/libreoffice.js` (private profile, one at a time, output check), `documentProcessor.js` (`ensurePdfPreview`, shared with processing), `documentController.js` (on-demand conversion, kind `pptx` instead of `slides`), new `viewers/PptxViewer.jsx`, `pptx-preview` dependency; the app-drawn slide list was removed from `ContentTab.jsx`.
+- Quiz difficulty: `CreateQuizModal.jsx`, frontend `services/aiService.js`, `routes/aiRoute.js` (validation), `controllers/aiController.js`, `services/aiService.js` (prompt + schema).
+- README: photo feature line and the LibreOffice paragraph.
+- Backups of the changed files were kept outside the project on the session's machine.
+
 Backups of every file changed in the 13–14 Dec rounds were kept outside the project on the session's machine (not part of the project).
 
 ---
@@ -528,6 +559,7 @@ All tests ran in scratch copies (never in the owner's folder), with fakes: a moc
 - Password reset: 10 cases (generic reply, Host header ignored, hash only, 1/min, check endpoint, weak password, success + all sessions revoked, single use, expiry, email failure logged only, 503 unconfigured, 6th request/15 min refused).
 - AI credits: 8 scenarios (quiet over-allowance allowed, busy refusals before any Gemini call, reserve pauses big jobs incl. uploads before reading the file, saved summary free, failed calls free, admin report + 403, day-over refusal without Gemini calls, kill switch, fair queue order).
 - Frontend: ESLint clean, Vite build, Playwright screenshots (light theme pixel-identical after dark recolour; dark mode pixel-identical after the light stat-card tints; walkers on desktop/phone; auth pages; terms; credits states; admin page desktop/phone).
+- **21 Dec round** (scratch copy; real LibreOffice 26.8, headless Chrome with the app's CSP): 9 backend tests with mocked storage/models/Gemini, run with and without LibreOffice — photo types/signatures/MIME (incl. a renamed JPEG and SVG/PDF rejected), photo upload → processing → ready → `image` preview, unreadable photo and AI-limit errors, inline photo serving, on-demand conversion of old .pptx/.docx (one conversion for parallel requests, none on the next view), broken .pptx falls back to `pptx` and isn't retried, new .pptx gets its preview while processing, quiz prompt/schema/labels for Mix / one / two levels, route validation. LibreOffice: two/three conversions at once and with another LibreOffice running — all succeed (the old code failed the second one). UI (Playwright, phone 390×844 touch and desktop 1280×900, light and dark): pdf.js viewer (12-page PDF, zoom, page counter, scanned JPEG 2000 PDF with no CSP warnings), converted PPTX PDF, browser-drawn PPTX, photo viewer + full screen + Esc, desktop iframe unchanged, quiz difficulty chips (toggle rules and the request body), upload modal accepting a photo. ESLint clean, Vite build passes.
 - **Not tested against the real services:** R2, Atlas, Gemini, Gmail/Brevo, Render, LibreOffice. First real deploy = first real test; follow DEPLOYING.md step 6.
 
 ---
@@ -544,6 +576,9 @@ All tests ran in scratch copies (never in the owner's folder), with fakes: a moc
 - **"Keep chat working when the search quota runs out"** not built: remember embedding exhaustion and go keyword-only immediately.
 - When a credit refusal happens on a chat's first (search) call, the server logs a harmless "query embedding failed" warning before the 429.
 - Document list cards don't show a "re-upload needed" badge.
+- **Render has no LibreOffice**, so on the live site PowerPoint files are drawn by pptx-preview (close to the original, but complex animations, SmartArt or unusual fonts may differ) and Word files use the web-page view. For pixel-perfect PDFs there: deploy with a Docker image that includes LibreOffice (watch the 512 MB memory limit), or a paid conversion service.
+- pptx-preview is closed source (free to use); if it ever breaks, the PowerPoint viewer shows a "Download" panel.
+- Photos aren't checked for blur/darkness before upload; Gemini decides what it can read.
 - No automated test suite in the repo; no git history before the move.
 - Terms & Conditions not reviewed by a lawyer.
 - The README mentions `gemini-4-hydrogen` as a higher-quality option (pre-existing text, unverified).

@@ -12,10 +12,10 @@ const documentSchema = new mongoose.Schema(
     },
     fileName: { type: String, required: true },
     storedName: { type: String, required: true },
-    fileType: { type: String, enum: ['pdf', 'docx', 'pptx', 'doc', 'ppt', 'txt'], required: true },
+    fileType: { type: String, enum: ['pdf', 'docx', 'pptx', 'doc', 'ppt', 'txt', 'image'], required: true },
     mimeType: { type: String, required: true },
     fileSize: { type: Number, required: true },
-    // PDF rendition of legacy .doc/.ppt (only when LibreOffice is installed).
+    // PDF rendition of .doc/.ppt/.docx/.pptx (only when LibreOffice is installed).
     previewName: { type: String, default: null },
     extractedText: { type: String, default: '', select: false },
     pageCount: { type: Number, default: 0 },

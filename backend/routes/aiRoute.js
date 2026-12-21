@@ -36,6 +36,8 @@ router.post(
     body('documentId').optional().isMongoId(),
     body('title').optional().trim().isLength({ max: 150 }).withMessage('Title must be at most 150 characters'),
     body('numQuestions').optional().isInt({ min: 1, max: 30 }).withMessage('Choose between 1 and 30 questions'),
+    body('difficulty').optional().isArray({ min: 1, max: 4 }).withMessage('Choose a difficulty'),
+    body('difficulty.*').optional().isIn(['easy', 'medium', 'hard', 'mix']).withMessage('Choose easy, medium, hard or mix'),
   ],
   validate,
   generateQuiz

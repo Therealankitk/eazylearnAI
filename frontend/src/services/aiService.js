@@ -2,8 +2,8 @@ import api, { unwrap } from '../utils/api';
 
 const aiService = {
   generateFlashcards: (documentId, count) => unwrap(api.post('/api/ai/generate-flashcards', { documentId, count })),
-  generateQuiz: ({ documentIds, title, numQuestions }) =>
-    unwrap(api.post('/api/ai/generate-quiz', { documentIds, title, numQuestions })),
+  generateQuiz: ({ documentIds, title, numQuestions, difficulty }) =>
+    unwrap(api.post('/api/ai/generate-quiz', { documentIds, title, numQuestions, difficulty })),
   summary: (documentId, regenerate = false) =>
     unwrap(api.post('/api/ai/summary', { documentId, regenerate })).then((r) => r.data),
   chat: (documentId, question) => unwrap(api.post('/api/ai/chat', { documentId, question })).then((r) => r.data),

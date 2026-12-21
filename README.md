@@ -243,7 +243,7 @@ If you host the frontend on a different domain from the API, set `VITE_API_URL=h
 
 ### Optional: legacy `.doc` / `.ppt`
 
-Modern `.docx`/`.pptx` work out of the box. To accept old `.doc`/`.ppt` files (and show Word/PowerPoint files as pixel-perfect PDFs), install LibreOffice on the server (`brew install --cask libreoffice`, or `apt install libreoffice`) and restart the server. It is detected automatically. Without it, PowerPoint files are drawn from the original file in the browser and Word files are shown as a web page.
+Modern `.docx`/`.pptx` work out of the box. To accept old `.doc`/`.ppt` files (and show Word/PowerPoint files as pixel-perfect PDFs), install LibreOffice on the server (`brew install --cask libreoffice`, or `apt install libreoffice`) and restart the server. It is detected automatically. Without it, PowerPoint and Word files are drawn from the original file in the browser (their own layout, fonts and colours).
 
 ---
 

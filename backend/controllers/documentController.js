@@ -23,7 +23,6 @@ import {
   withLocalCopy,
 } from '../utils/storage.js';
 import { makeSpaceFor, markFileMissing, FILE_GONE_MESSAGE } from '../services/storageManager.js';
-import { docxToHtml } from '../utils/extractors/docx.js';
 import { readPptxMedia } from '../utils/extractors/pptx.js';
 import { invalidateChunkCache } from '../utils/retrieval.js';
 import { logActivity } from '../utils/activity.js';
@@ -341,12 +340,9 @@ export const getDocumentPreview = async (req, res, next) => {
     if (doc.previewName) return res.json({ success: true, data: { kind: 'pdf', url: `${base}/file?preview=1` } });
 
     const storageKey = keyFor(doc.userId, doc.storedName);
-    if (doc.fileType === 'docx') {
-      return res.json({ success: true, data: { kind: 'html', html: await withLocalCopy(storageKey, docxToHtml) } });
-    }
-    if (doc.fileType === 'pptx') {
-      // No PDF preview (LibreOffice isn't installed on this server): the browser renders the original file.
-      return res.json({ success: true, data: { kind: 'pptx', url: `${base}/file` } });
+    if (doc.fileType === 'docx' || doc.fileType === 'pptx') {
+      // No PDF preview (LibreOffice isn't installed on this server): the browser draws the original file.
+      return res.json({ success: true, data: { kind: doc.fileType, url: `${base}/file` } });
     }
     if (doc.fileType === 'image') return res.json({ success: true, data: { kind: 'image', url: `${base}/file` } });
     if (doc.fileType === 'txt') {

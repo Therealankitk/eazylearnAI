@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
+import { fileURLToPath } from 'url';
 import { build as esbuild } from 'esbuild';
 
 // pdf.js (the phone/tablet PDF viewer) loads character maps, standard fonts and image decoders on demand.
@@ -36,15 +37,16 @@ function pdfjsAssets() {
   };
 }
 
-// The PowerPoint viewer library (pptx-preview, which pulls in the whole echarts charting library) is bundled
-// separately with esbuild into /vendor/, outside the main build: bundling it with the app needs more memory
-// than Render's 384 MB build limit. The app loads it only when a PowerPoint file is opened.
+// The PowerPoint and Word viewer libraries are bundled separately with esbuild into /vendor/, outside the
+// main build: pptx-preview pulls in the whole echarts charting library, and bundling it with the app needs
+// more memory than Render's 384 MB build limit. The app loads each one only when such a file is opened.
 const require = createRequire(import.meta.url);
-const PPTX_VERSION = require('pptx-preview/package.json').version;
-const PPTX_FILE = `pptx-preview-${PPTX_VERSION}.js`;
-const bundlePptxPreview = (outfile) =>
+const versionOf = (pkg) => JSON.parse(fs.readFileSync(path.join(path.dirname(require.resolve(pkg)), '..', 'package.json'), 'utf8')).version;
+const VENDOR = Object.fromEntries(['pptx-preview', 'docx-preview'].map((pkg) => [pkg, `${pkg}-${versionOf(pkg)}.js`]));
+const bundleVendor = (pkg, outfile) =>
   esbuild({
-    entryPoints: [require.resolve('pptx-preview')],
+    // Re-export the package's ES module build, so the app gets its named exports.
+    stdin: { contents: `export * from '${pkg}';`, resolveDir: path.dirname(fileURLToPath(import.meta.url)), loader: 'js' },
     bundle: true,
     format: 'esm',
     platform: 'browser',
@@ -52,32 +54,34 @@ const bundlePptxPreview = (outfile) =>
     minify: true,
     legalComments: 'none',
     write: !!outfile,
-    outfile: outfile || PPTX_FILE,
+    outfile: outfile || VENDOR[pkg],
     logLevel: 'error',
   });
 
-function pptxPreviewVendor() {
+function viewerVendors() {
   let outDir = 'dist';
-  let devBundle;
+  const devBundles = {};
   return {
-    name: 'pptx-preview-vendor',
+    name: 'viewer-vendors',
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir);
     },
-    config: () => ({ define: { __PPTX_PREVIEW_FILE__: JSON.stringify(PPTX_FILE) } }),
+    config: () => ({ define: { __VENDOR_FILES__: JSON.stringify(VENDOR) } }),
     configureServer(server) {
-      server.middlewares.use(`/vendor/${PPTX_FILE}`, async (req, res, next) => {
-        try {
-          devBundle ??= bundlePptxPreview().then((r) => r.outputFiles[0].contents);
-          res.setHeader('Content-Type', 'text/javascript');
-          res.end(Buffer.from(await devBundle));
-        } catch (err) {
-          next(err);
-        }
-      });
+      for (const [pkg, file] of Object.entries(VENDOR)) {
+        server.middlewares.use(`/vendor/${file}`, async (req, res, next) => {
+          try {
+            devBundles[pkg] ??= bundleVendor(pkg).then((r) => r.outputFiles[0].contents);
+            res.setHeader('Content-Type', 'text/javascript');
+            res.end(Buffer.from(await devBundles[pkg]));
+          } catch (err) {
+            next(err);
+          }
+        });
+      }
     },
     async closeBundle() {
-      await bundlePptxPreview(path.join(outDir, 'vendor', PPTX_FILE));
+      for (const [pkg, file] of Object.entries(VENDOR)) await bundleVendor(pkg, path.join(outDir, 'vendor', file));
     },
   };
 }
@@ -85,7 +89,7 @@ function pptxPreviewVendor() {
 // In development the API is proxied so the browser sees a single origin
 // (secure, httpOnly session cookies work without any CORS gymnastics).
 export default defineConfig({
-  plugins: [react(), tailwindcss(), pdfjsAssets(), pptxPreviewVendor()],
+  plugins: [react(), tailwindcss(), pdfjsAssets(), viewerVendors()],
   server: {
     port: 5173,
     proxy: {

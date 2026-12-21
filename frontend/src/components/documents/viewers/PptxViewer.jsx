@@ -1,3 +1,4 @@
+/* global __PPTX_PREVIEW_FILE__ -- set by vite.config.js (pptx-preview is bundled separately) */
 import { useEffect, useRef, useState } from 'react';
 import { Download, Presentation } from 'lucide-react';
 import api from '../../../utils/api';
@@ -64,7 +65,8 @@ export default function PptxViewer({ url, title, downloadUrl, className = '' }) 
     let previewer;
     (async () => {
       try {
-        const { init } = await import('pptx-preview');
+        // Bundled separately into /vendor/ (see vite.config.js), so it isn't part of the app's own build.
+        const { init } = await import(/* @vite-ignore */ `${import.meta.env.BASE_URL}vendor/${__PPTX_PREVIEW_FILE__}`);
         if (cancelled) return;
         host.innerHTML = '';
         previewer = init(host, { width, mode: 'list' });
